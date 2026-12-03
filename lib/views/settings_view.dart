@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/nav_drawer.dart';
+import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
