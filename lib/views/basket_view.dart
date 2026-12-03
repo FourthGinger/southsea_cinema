@@ -4,6 +4,8 @@ import 'package:southsea_cinema/models/cart_item.dart';
 import 'package:southsea_cinema/repositories/cart_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
+import 'package:southsea_cinema/database/cinema_db.dart';
+import 'package:southsea_cinema/models/booking.dart';
 
 class BasketView extends StatefulWidget {
   const BasketView({super.key});
@@ -14,6 +16,117 @@ class BasketView extends StatefulWidget {
 
 class _BasketViewState extends State<BasketView> {
   String _confirmationMessage = '';
+  List<Booking> _pastBookings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookings();
+  }
+
+  Future<void> _loadBookings() async {
+    final List<Booking> bookings =
+        await CinemaDatabase.instance.getAllBookings();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _pastBookings = bookings;
+    });
+  }
+
+  Future<void> _checkout() async {
+    final CartRepository cart = CartRepository.instance;
+    final List<CartItem> items = cart.getItems();
+
+    if (items.isEmpty) {
+      return;
+    }
+
+    final int bookingNumber =
+        await CinemaDatabase.instance.getNextBookingNumber();
+
+    final List<String> descriptions = [];
+
+    for (final CartItem item in items) {
+      descriptions.add('${item.quantity} x ${item.movie.title}');
+    }
+
+    final Booking booking = Booking(
+      bookingNumber: bookingNumber,
+      summary: descriptions.join(', '),
+      total: cart.getTotalDue(),
+      date: DateTime.now().toString(),
+    );
+
+    await CinemaDatabase.instance.insertBooking(booking);
+
+    cart.clear();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _confirmationMessage =
+          'Order placed successfully. Booking #$bookingNumber';
+    });
+
+    await _loadBookings();
+  }
+
+    Widget _buildBookingHistory() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'PAST BOOKINGS',
+          style: TextStyle(
+            color: cinemaFontWhite,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (_pastBookings.isEmpty)
+          const Text(
+            'No past bookings',
+            style: TextStyle(color: cinemaFontWhite),
+          ),
+        for (final Booking booking in _pastBookings)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Booking #${booking.bookingNumber}',
+                  style: const TextStyle(
+                    color: cinemaBrand,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  booking.summary,
+                  style: const TextStyle(color: cinemaFontWhite),
+                ),
+                Text(
+                  '£${booking.total.toStringAsFixed(2)}',
+                  style: const TextStyle(color: cinemaFontWhite),
+                ),
+                Text(
+                  booking.date,
+                  style: const TextStyle(color: cinemaFontWhite),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,12 +297,7 @@ class _BasketViewState extends State<BasketView> {
               ),
               PrimaryButton(
                 label: 'BUY TICKETS',
-                onPressed: () {
-                  setState(() {
-                    cart.clear();
-                    _confirmationMessage = 'Order placed successfully';
-                  });
-                },
+                onPressed: _checkout,
               ),
             ],
           ),
@@ -205,7 +313,16 @@ class _BasketViewState extends State<BasketView> {
       drawer: const NavDrawer(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: content,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            content,
+            const SizedBox(height: 30),
+            const Divider(),
+            const SizedBox(height: 16),
+            _buildBookingHistory(),
+          ],
+        ),
       ),
     );
   }
