@@ -77,7 +77,7 @@ class _BasketViewState extends State<BasketView> {
     await _loadBookings();
   }
 
-    Widget _buildBookingHistory() {
+  Widget _buildBookingHistory() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -10,25 +10,24 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   setUp(() async {
-  CartRepository.instance.clear();
+    CartRepository.instance.clear();
 
-  sqfliteFfiInit();
+    sqfliteFfiInit();
 
-  final Database database =
-      await databaseFactoryFfiNoIsolate.openDatabase(
-    inMemoryDatabasePath,
-    options: OpenDatabaseOptions(
-      version: 1,
-      onCreate: CinemaDatabase.instance.createTables,
-    ),
-  );
+    final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: CinemaDatabase.instance.createTables,
+      ),
+    );
 
-  CinemaDatabase.instance.setDatabase(database);
-});
+    CinemaDatabase.instance.setDatabase(database);
+  });
 
-tearDown(() async {
-  await CinemaDatabase.instance.close();
-});
+  tearDown(() async {
+    await CinemaDatabase.instance.close();
+  });
 
   testWidgets('BasketView displays empty message', (tester) async {
     await tester.pumpWidget(

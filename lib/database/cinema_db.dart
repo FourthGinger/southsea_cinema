@@ -12,7 +12,7 @@ class CinemaDatabase {
   void setDatabase(Database? db) {
     _database = db;
   }
-  
+
   Future<Database> get database async {
     final Database? cachedDatabase = _database;
 
